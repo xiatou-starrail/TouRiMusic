@@ -12,6 +12,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.platform.LocalContext
 import android.os.Build
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
@@ -88,6 +89,17 @@ fun JianYinTheme(content: @Composable () -> Unit) {
     }
 
     val context = LocalContext.current
+
+    // 装上这版后先把主题来源拉回「内置配色」，不然老用户里选过壁纸取色/封面的，
+    // 白子这套颜色根本不会生效（一次性迁移，之后自己改过就不再覆盖）
+    LaunchedEffect(Unit) {
+        val sp = context.getSharedPreferences("download_settings", android.content.Context.MODE_PRIVATE)
+        if (!sp.getBoolean("theme_shiroko_v1", false)) {
+            sp.edit().putBoolean("theme_shiroko_v1", true).putInt("theme_source", 0).apply()
+            DownloadSettingsStore.initThemeSource(context)
+        }
+    }
+
     val monet = themeSource == 4 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     // 计算目标种子色

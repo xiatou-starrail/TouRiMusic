@@ -526,3 +526,39 @@ internal fun MochiIcon(
         )
     }
 }
+
+/**
+ * 白子壁纸底：图片 + 与主题同色的竖向渐变遮罩，保证列表文字照样能读。
+ * 首页、资料库、搜索页共用这一个，换主题时遮罩跟着走。
+ */
+@Composable
+internal fun ShirokoBackdrop(
+    modifier: Modifier = Modifier,
+    base: Color = MochiDefaults.groupedBackground(),
+    content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit
+) {
+    val dark = base.luminance() < 0.5f
+    androidx.compose.foundation.layout.Box(modifier.fillMaxSize().background(base)) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(R.drawable.bg_shiroko),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            alpha = if (dark) 0.30f else 0.16f,
+            modifier = Modifier.fillMaxSize()
+        )
+        androidx.compose.foundation.layout.Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(
+                            base.copy(alpha = 0.32f),
+                            base.copy(alpha = 0.58f),
+                            base.copy(alpha = 0.95f)
+                        )
+                    )
+                )
+        )
+        content()
+    }
+}

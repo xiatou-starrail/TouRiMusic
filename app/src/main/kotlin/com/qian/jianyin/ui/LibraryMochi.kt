@@ -172,7 +172,7 @@ internal fun LibraryBaseMochi(
         MusicStatsManager(context).getTopFavorites(songs)
     }
 
-    Box(Modifier.fillMaxSize().background(background)) {
+    ShirokoBackdrop(base = background) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(FavoriteCellMin),
             state = gridState,

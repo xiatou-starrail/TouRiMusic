@@ -147,7 +147,7 @@ fun AboutScreen(
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         item {
                             AboutPersonCard(
-                                avatarRes = R.drawable.icon,
+                                avatarRes = R.drawable.ic_shiroko_face,
                                 name = "XiaTou",
                                 role = "独立开发",
                                 description = "",

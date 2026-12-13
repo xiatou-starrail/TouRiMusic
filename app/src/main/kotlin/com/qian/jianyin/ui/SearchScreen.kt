@@ -298,7 +298,7 @@ private fun SearchPage(vm: MusicViewModel, bottomInset: Dp) {
 
     val defaultRowColors = MochiListDefaults.colors()
 
-    Box(Modifier.fillMaxSize().background(background)) {
+    ShirokoBackdrop(base = background) {
         CompositionLocalProvider(LocalMochiListItemSpacing provides sectionSpacing) {
             LazyColumn(
                 state = listState,
