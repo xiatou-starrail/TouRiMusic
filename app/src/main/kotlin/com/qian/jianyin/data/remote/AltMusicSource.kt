@@ -97,7 +97,8 @@ object AltMusicSource {
                             artist = singer,
                             album = cleanAlbum(o.optString("album")),
                             url = "",
-                            pic = "",
+                            pic = o.optString("cover").takeIf { it.startsWith("http") }
+                                ?.replace("http://", "https://").orEmpty(),
                             source = SongSource.KUWO
                         )
                     )
@@ -430,7 +431,7 @@ object AltMusicSource {
                             artist = cleanArtist(singer),
                             album = "",
                             url = "",
-                            pic = "",
+                            pic = kgCover(o.optString("album_id")),
                             source = SongSource.KUGOU
                         )
                     )
@@ -443,6 +444,10 @@ object AltMusicSource {
     }
 
     // ---------------- 酷狗 ----------------
+
+    /** 酷狗封面就按专辑号拼，240 这一档够列表用 */
+    private fun kgCover(albumId: String): String =
+        if (albumId.isBlank()) "" else "https://imge.kugou.com/stdmusic/240/$albumId.jpg"
 
     /** 酷狗搜索；id 记为 kg_哈希_专辑号，取链时用得上 */
     suspend fun searchKugou(keyword: String, limit: Int = 30): List<Song> = withContext(Dispatchers.IO) {
@@ -466,7 +471,7 @@ object AltMusicSource {
                             artist = singer,
                             album = cleanAlbum(o.optString("album_name")),
                             url = "",
-                            pic = "",
+                            pic = kgCover(o.optString("album_id")),
                             source = SongSource.KUGOU
                         )
                     )

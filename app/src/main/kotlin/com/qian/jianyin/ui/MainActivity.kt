@@ -933,49 +933,73 @@ fun MusicSlider(vm: MusicViewModel) {
             WavyProgressSlider(vm)
         }
         ProgressBarStyle.AUDIO -> {
-            // 音频波形图样式 - 固定波形高度
-            Box(modifier = Modifier.fillMaxWidth().height(24.dp)) {
-                // 生成固定的波形高度数组
-                val waveHeights = remember {
-                    List(31) { (4 + (Math.random() * 16)).dp }
+            // 音频波形：DJ 那种整段波形，已播放部分点亮，未播放压暗；高度平滑不噪
+            val barCount = 56
+            val songKey = vm.currentSong.value?.id.orEmpty() + vm.currentSong.value?.name.orEmpty()
+            val heights = remember(songKey) {
+                val rnd = java.util.Random(songKey.hashCode().toLong())
+                val raw = FloatArray(barCount) { 0.22f + rnd.nextFloat() * 0.78f }
+                // 相邻三点加权，去掉锯齿，看着像真波形的包络
+                FloatArray(barCount) { i ->
+                    val a = raw[(i - 1 + barCount) % barCount]
+                    val b = raw[i]
+                    val c = raw[(i + 1) % barCount]
+                    ((a + b * 2f + c) / 4f).coerceIn(0.16f, 1f)
                 }
-                
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    for (i in 0..30) {
-                        val barHeight = if (i / 30f < progress) {
-                            // 使用固定的波形高度
-                            waveHeights[i]
-                        } else {
-                            4.dp
-                        }
+            }
+            val transition = rememberInfiniteTransition(label = "wave")
+            val beat by transition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(2600, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "beat"
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(34.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    for (i in 0 until barCount) {
+                        val played = (i + 0.5f) / barCount <= progress
+                        // 低幅呼吸：播放时才轻轻起伏，拖动/暂停时不动
+                        val breathe = if (vm.isPlaying.value) {
+                            1f + 0.07f * kotlin.math.sin((beat + i / barCount.toFloat()) * Math.PI.toFloat() * 2f)
+                        } else 1f
+                        val fraction = (heights[i] * (if (played) 1f else 0.6f) * breathe).coerceIn(0.1f, 1f)
                         Box(
                             modifier = Modifier
-                                .width(2.dp)
-                                .height(barHeight)
-                                .clip(RoundedCornerShape(1.dp))
-                                .background(if (i / 30f < progress) primaryColor else primaryColor.copy(alpha = 0.3f))
-                                .align(Alignment.CenterVertically)
+                                .weight(1f)
+                                .fillMaxHeight(fraction)
+                                .clip(RoundedCornerShape(1.5.dp))
+                                .background(
+                                    if (played) primaryColor
+                                    else primaryColor.copy(alpha = 0.24f)
+                                )
                         )
                     }
                 }
-                // 优化点击和拖动事件，实现点击和拖动跳转进度
+                // 点哪跳哪，拖也行
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .pointerInput(Unit) {
-                            detectTapGestures {
-                                val width = size.width
-                                val clickProgress = (it.x / width).coerceIn(0f, 1f)
-                                val newPosition = (clickProgress * total).toLong()
-                                vm.seekTo(newPosition)
+                        .pointerInput(total) {
+                            detectTapGestures { offset ->
+                                val clickProgress = (offset.x / size.width).coerceIn(0f, 1f)
+                                vm.seekTo((clickProgress * total).toLong())
                             }
                         }
-                        .pointerInput(Unit) {
-                            detectDragGestures {change, _ ->
-                                val width = size.width
-                                val dragProgress = (change.position.x / width).coerceIn(0f, 1f)
-                                val newPosition = (dragProgress * total).toLong()
-                                vm.seekTo(newPosition)
+                        .pointerInput(total) {
+                            detectDragGestures { change, _ ->
+                                val dragProgress = (change.position.x / size.width).coerceIn(0f, 1f)
+                                vm.seekTo((dragProgress * total).toLong())
                             }
                         }
                 )
