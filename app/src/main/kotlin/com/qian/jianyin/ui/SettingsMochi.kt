@@ -406,7 +406,12 @@ private fun SettingsAccountsPage(
     }
 
     webAccount?.let { acc ->
-        if (acc.hasWebLogin) {
+        if (acc == WebAccount.QQ) {
+            QqScanLoginDialog(
+                onDismiss = { webAccount = null },
+                onSaved = { webTick++ }
+            )
+        } else if (acc.hasWebLogin) {
             WebLoginDialog(
                 account = acc,
                 onDismiss = { webAccount = null },

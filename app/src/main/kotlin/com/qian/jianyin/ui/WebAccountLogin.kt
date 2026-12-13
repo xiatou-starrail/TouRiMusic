@@ -127,7 +127,7 @@ enum class WebAccount(
         cookieHost = "y.qq.com",
         brand = Color(0xFF31C27C),
         iconRes = R.drawable.ic_plat_qq,
-        hint = "直接打开 QQ 扫码登录，扫完会自动回到 QQ 音乐",
+        hint = "点扫码登录直接出二维码，用手机 QQ 扫一下就行",
         loginUrl = "https://xui.ptlogin2.qq.com/cgi-bin/xlogin?appid=716027609&daid=383&style=33&hide_title_bar=1&low_login=0&s_url=https%3A%2F%2Fy.qq.com%2F&target=self"
     ),
     KUGOU(
@@ -447,6 +447,8 @@ fun WebAccountMethodDialog(
             title = account.title,
             message = if (loggedIn) {
                 "当前已登录。可以换一个账号，或退出当前登录。"
+            } else if (account == WebAccount.QQ) {
+                "点「扫码登录」直接显示二维码，用手机 QQ 扫一下就会自动登录，不打开网页。"
             } else if (account.hasWebLogin) {
                 "用网页版扫码，或直接粘贴已登录浏览器的 Cookie。"
             } else {
