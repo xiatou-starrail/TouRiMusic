@@ -2,6 +2,7 @@ package com.qian.jianyin
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -242,11 +245,13 @@ internal fun MochiAccessoryRow(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            Icons.Filled.MyLocation,
+                        Image(
+                            painter = painterResource(R.drawable.ic_shiroko_face),
                             contentDescription = "定位到正在播放",
-                            tint = scheme.onPrimaryContainer,
-                            modifier = Modifier.size(18.dp)
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
                         )
                     }
                 }

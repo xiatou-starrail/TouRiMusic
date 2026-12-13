@@ -36,6 +36,9 @@ import androidx.compose.foundation.lazy.items
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiListRow
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -166,6 +169,32 @@ fun AboutScreen(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_bilibili),
                                     contentDescription = "bilibili",
+                                    tint = MochiTheme.colorScheme.primary
+                                )
+                            }
+                        )
+                        MochiListRow(
+                            title = "GitHub 仓库",
+                            subtitle = "xiatou-starrail / TouRiMusic",
+                            chevron = true,
+                            onClick = { context.openUrl(GITHUB_REPO_URL) },
+                            leading = {
+                                Icon(
+                                    imageVector = Icons.Filled.Code,
+                                    contentDescription = "GitHub",
+                                    tint = MochiTheme.colorScheme.primary
+                                )
+                            }
+                        )
+                        MochiListRow(
+                            title = "QQ 群",
+                            subtitle = "应用or快应用交流官方群",
+                            chevron = true,
+                            onClick = { context.openUrl(QQ_GROUP_URL) },
+                            leading = {
+                                Icon(
+                                    imageVector = Icons.Filled.Groups,
+                                    contentDescription = "QQ 群",
                                     tint = MochiTheme.colorScheme.primary
                                 )
                             }
@@ -474,4 +503,8 @@ private fun android.content.Context.openUrl(url: String) {
 }
 
 /** 作者本人的 B 站主页。点「找到我」直接跳过去 */
+internal const val GITHUB_REPO_URL = "https://github.com/xiatou-starrail/TouRiMusic"
+
+internal const val QQ_GROUP_URL = "https://qun.qq.com/universal-share/share?ac=1&authKey=n%2FcG9CIA4lslh%2ByXEUU3lPushnOK9Bg6Q03%2F0zjhoBmTUvKGTs7fBcKACLqvfF6U&busi_data=eyJncm91cENvZGUiOiIxMDc4MjgwNTE2IiwidG9rZW4iOiI2WS9zY3NXVWNaUXBpQXJYZ0IxZEZwNzM4aGlueUY5c1FIWmZSaHN4ak9XOExKME91Q2M3S0ltbGNZNWVNVmRRIiwidWluIjoiMzc5MzQzMjYwNiJ9&data=sHwngd94mWQS1ZnTWLo38xzHh1uJFYw8IjQ7ZS_nrPC2_akvNKwvcJafL15HNuOgPAN_pa3M3vomP590_QwFYQ&svctype=4&tempid=h5_group_info"
+
 internal const val BILI_SPACE_URL = "https://space.bilibili.com/3546919928334368"
