@@ -98,9 +98,42 @@ private const val FOCUS_QR_JS = """(function(){
 
 /** 在首页上找「登录」入口并点它，尽可能把二维码叫出来 */
 private const val AUTO_TAP_LOGIN_JS = """(function(){
-  var sels=['.login','.login-btn','.header-login','.top-login','.user-login','#loginBtn','.loginBtn','a[href*="login"]','a[href*="passport"]','.header__login'];
-  for(var i=0;i<sels.length;i++){var el=document.querySelector(sels[i]);if(el){try{el.click();return 'clicked';}catch(e){}}}
-  return 'none';
+  function clickableAncestor(el){
+    var a=el;
+    for(var i=0;i<4&&a;i++){
+      if(a.tagName==='A'||a.tagName==='BUTTON'||a.getAttribute('role')==='button'||a.onclick)return a;
+      a=a.parentElement;
+    }
+    return el;
+  }
+  function visible(el){
+    if(!el)return false;
+    var r=el.getBoundingClientRect();
+    return r.width>0&&r.height>0;
+  }
+  function byText(){
+    var re=/^(登录|立即登录|登录\/注册|登陆|Sign in|Log in|Sign In)$/i;
+    var nodes=document.querySelectorAll('a,button,span,div,li');
+    for(var i=0;i<nodes.length;i++){
+      var t=(nodes[i].innerText||'').replace(/\s+/g,'');
+      if(re.test(t)&&visible(nodes[i]))return clickableAncestor(nodes[i]);
+    }
+    return null;
+  }
+  var sels=['.login','.login-btn','.header-login','.top-login','.user-login','#loginBtn',
+            '.loginBtn','a[href*="login"]','a[href*="passport"]','.header__login','[class*="login"]'];
+  var n=0;
+  var timer=setInterval(function(){
+    n++;
+    if(n>30){clearInterval(timer);return;}
+    for(var i=0;i<sels.length;i++){
+      var el=document.querySelector(sels[i]);
+      if(el&&visible(el)){try{el.click();clearInterval(timer);return;}catch(e){}}
+    }
+    var t=byText();
+    if(t){try{t.click();clearInterval(timer);return;}catch(e){}}
+  },800);
+  return 'ok';
 })();"""
 
 /**
@@ -137,7 +170,7 @@ enum class WebAccount(
         cookieHost = "www.kugou.com",
         brand = Color(0xFF2CA2F9),
         iconRes = R.drawable.ic_plat_kugou,
-        hint = "打开酷狗网页版后自动弹出登录框，扫码即可",
+        hint = "酷狗没有公开的扫码接口，这里打开网页版：会自动点「登录」，没弹出来就点右上角登录再扫码",
         autoTapLogin = true
     ),
     BODIAN(
@@ -147,7 +180,7 @@ enum class WebAccount(
         cookieHost = "www.kuwo.cn",
         brand = Color(0xFFFF5C8A),
         iconRes = R.drawable.ic_plat_bodian,
-        hint = "波点没有独立网页版，账号体系由酷我提供，打开后自动弹出登录框",
+        hint = "波点没有独立网页版，账号体系由酷我提供；酷我登录页有时打不开，可以用 Cookie 登录",
         autoTapLogin = true
     );
 

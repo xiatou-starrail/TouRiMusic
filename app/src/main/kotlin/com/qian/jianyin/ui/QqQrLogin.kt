@@ -177,6 +177,11 @@ fun QqScanLoginDialog(
     var image by remember { mutableStateOf<ImageBitmap?>(null) }
     var token by remember { mutableStateOf(0L) }
     var qrsig by remember { mutableStateOf("") }
+    // 扫码前记下当前的 y.qq.com Cookie，扫完必须和它不一样才算真的登录上了
+    val baseline = remember {
+        runCatching { CookieManager.getInstance().getCookie("https://y.qq.com/") ?: "" }
+            .getOrDefault("")
+    }
     var status by remember { mutableStateOf("正在获取二维码…") }
     var reload by remember { mutableStateOf(0) }
     var landedUrl by remember { mutableStateOf<String?>(null) }
@@ -229,7 +234,9 @@ fun QqScanLoginDialog(
         repeat(26) {
             if (saved) return@repeat
             val cookie = CookieManager.getInstance().getCookie("https://y.qq.com/") ?: ""
-            if (cookie.contains("qm_keyst") || cookie.contains("qqmusic_key")) {
+            if (cookie != baseline &&
+                (cookie.contains("qm_keyst") || cookie.contains("qqmusic_key"))
+            ) {
                 val uinMatch = Regex("(?:^|;\\s*)(?:qqmusic_uin|uin|p_uin)=([^;]+)").find(cookie)
                 val uinStr: String = uinMatch?.groupValues?.getOrNull(1) ?: ""
                 val label: String = if (uinStr.isNotBlank()) {

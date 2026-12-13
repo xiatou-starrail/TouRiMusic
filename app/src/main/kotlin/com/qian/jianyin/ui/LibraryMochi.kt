@@ -424,14 +424,15 @@ private fun PlatformLikedCard(onPlay: (List<Song>) -> Unit) {
                         if (supported && busyAcc == null) {
                             busyAcc = acc
                             scope.launch {
-                                val songs = try {
+                                val result = try {
                                     LikedSongs.qqLiked(context)
                                 } catch (e: Exception) {
-                                    emptyList()
+                                    LikedSongs.LikedResult(emptyList(), "请求失败：" + (e.message ?: ""))
                                 }
+                                val songs = result.songs
                                 busyAcc = null
                                 if (songs.isEmpty()) {
-                                    hint = hint + (acc to "没读到收藏，Cookie 可能过期，重登一次试试")
+                                    hint = hint + (acc to result.note.ifBlank { "没读到收藏，重登一次试试" })
                                 } else {
                                     hint = hint + (acc to "已读取 ${songs.size} 首")
                                     onPlay(songs)
