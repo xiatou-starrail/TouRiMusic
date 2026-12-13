@@ -1,0 +1,134 @@
+    plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    }
+
+    android {
+    namespace 'com.qian.jianyin'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.xiatou.tourimusic'
+        minSdk 30
+        targetSdk 34
+        versionCode 12
+        versionName '2.1'
+        
+        ndk {
+            abiFilters 'armeabi-v7a', 'arm64-v8a'
+        }
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('/home/user/Doubao/chats/38460001275154690/apk-src/build/one.jks')
+            storePassword "onemusic123"
+            keyAlias "one"
+            keyPassword "onemusic123"
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.release
+        }
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    buildFeatures {
+        compose true
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
+    }
+
+    lint {
+        disable 'UnsafeOptInUsageError'
+    }
+    }
+
+    dependencies {
+    // 基础 AndroidX 库
+    implementation libs.androidx.core.ktx
+    implementation libs.androidx.appcompat
+    implementation libs.material
+
+    // Compose（BOM 统一对齐：ui 1.10.4 / material3 1.4.0；mochi 经 capsule 依赖 Compose >= 1.10.1）
+    implementation platform(libs.compose.bom)
+    implementation "androidx.compose.material3:material3"
+    implementation "androidx.compose.ui:ui"
+    implementation "androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7"
+    implementation "androidx.activity:activity-compose:1.10.1"
+    implementation "androidx.compose.material:material-icons-extended"
+    implementation "androidx.navigation:navigation-compose:2.8.9"
+
+    // mochi-compose：iOS 式交互 / G2 连续圆角 / 液态玻璃组件库
+    implementation "io.github.feice11:mochi-compose:0.3.0"
+    // mochi-icons：Ionicons 线框图标，目录页图标统一用它
+    implementation "io.github.feice11:mochi-icons:0.3.0"
+
+    // Media3 播放器
+    def media3_version = "1.11.1"
+    implementation "androidx.media3:media3-exoplayer:$media3_version"
+    implementation "androidx.media3:media3-session:$media3_version"
+
+    implementation "androidx.media:media:1.7.0"
+
+    implementation "androidx.media3:media3-ui:$media3_version"
+
+    // WorkManager 保活
+    implementation "androidx.work:work-runtime-ktx:2.9.0"
+
+    // Network & JSON
+    implementation "com.squareup.retrofit2:retrofit:2.9.0"
+    implementation "com.squareup.retrofit2:converter-gson:2.9.0"
+    implementation "com.squareup.retrofit2:converter-scalars:2.9.0"
+    implementation "com.google.code.gson:gson:2.10.1"
+
+    // Image
+    implementation "io.coil-kt:coil-compose:2.5.0"
+    implementation "io.coil-kt:coil-gif:2.5.0"
+
+    // UI 效果
+    // Palette 取色
+    implementation "androidx.palette:palette-ktx:1.0.0"
+    // MaterialKolor — Material You 配色生成
+    implementation libs.material.kolor
+    // Haze library for blur effects
+    implementation("dev.chrisbanes.haze:haze:1.7.2")
+    implementation("dev.chrisbanes.haze:haze-materials:1.7.2")
+    // Konfetti confetti effect
+    implementation("nl.dionsegijn:konfetti-compose:2.0.2")
+    // 权限处理
+    implementation "com.google.accompanist:accompanist-permissions:0.35.1-alpha"
+    //歌曲数据处理 - jaudiotagger (用于读取标签)
+    implementation "com.github.goxr3plus:jaudiotagger:2.2.7"
+    //歌曲数据处理 - TagLib (更可靠的音频标签库，用于写入)
+    implementation "io.github.kyant0:taglib:1.0.5"
+
+    // B站API依赖
+    implementation project(':bili-api')
+    implementation project(':netease-api')
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+    implementation 'org.json:json:20231013'
+
+    // Bugly Crash Report
+    implementation 'com.tencent.bugly:crashreport:latest.release'
+    }
