@@ -107,7 +107,7 @@ object QqQrLogin {
         }.getOrNull()
     }
 
-    suspend fun poll(token: Long): Poll = withContext(Dispatchers.IO) {
+    suspend fun poll(token: Long, qrsig: String): Poll = withContext(Dispatchers.IO) {
         runCatching {
             val url = URL(
                 "https://ssl.ptlogin2.qq.com/ptqrlogin?u1=https%3A%2F%2Fgraph.qq.com%2Foauth2.0%2Flogin_jump" +
@@ -122,11 +122,12 @@ object QqQrLogin {
                 readTimeout = 15000
                 setRequestProperty("User-Agent", UA)
                 setRequestProperty("Referer", "https://y.qq.com/")
+                if (qrsig.isNotBlank()) setRequestProperty("Cookie", "qrsig=$qrsig")
             }
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             conn.disconnect()
             parse(body)
-        }.getOrElse { Poll.Failed("网络异常，稍后重试") }
+        }.getOrElse { Poll.Waiting } // 单次网络抖动不算失败，继续轮询
     }
 
     private fun parse(body: String): Poll {
@@ -175,6 +176,7 @@ fun QqScanLoginDialog(
     val context = LocalContext.current
     var image by remember { mutableStateOf<ImageBitmap?>(null) }
     var token by remember { mutableStateOf(0L) }
+    var qrsig by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("正在获取二维码…") }
     var reload by remember { mutableStateOf(0) }
     var landedUrl by remember { mutableStateOf<String?>(null) }
@@ -190,6 +192,7 @@ fun QqScanLoginDialog(
             return@LaunchedEffect
         }
         token = qr.token
+        qrsig = qr.qrsig
         image = runCatching {
             BitmapFactory.decodeByteArray(qr.image, 0, qr.image.size)?.asImageBitmap()
         }.getOrNull()
@@ -201,7 +204,7 @@ fun QqScanLoginDialog(
         if (token == 0L) return@LaunchedEffect
         while (!finished) {
             delay(1600)
-            when (val r = QqQrLogin.poll(token)) {
+            when (val r = QqQrLogin.poll(token, qrsig)) {
                 is QqQrLogin.Poll.Waiting -> Unit
                 is QqQrLogin.Poll.Scanned -> status = "已扫码，请在手机上确认登录"
                 is QqQrLogin.Poll.Done -> {
@@ -340,6 +343,7 @@ fun QqScanLoginDialog(
                     settings.userAgentString =
                         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
                     alpha = 0.01f
+                    CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                     layoutParams = android.view.ViewGroup.LayoutParams(1, 1)
                     webViewClient = WebViewClient()
                     loadUrl(u)
