@@ -1,6 +1,7 @@
 package com.qian.jianyin
 
 import android.app.Activity
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -49,6 +50,8 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -171,6 +174,28 @@ internal fun HomeBaseMochi(
         val backdrop = rememberMochiBarBackdrop(background)
 
         Box(Modifier.fillMaxSize().background(background)) {
+            // 白子壁纸做底，上盖一层同色渐变，保证列表文字还是能读
+            val isDark = background.luminance() < 0.5f
+            Image(
+                painter = painterResource(R.drawable.bg_shiroko),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = if (isDark) 0.34f else 0.18f,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                background.copy(alpha = 0.30f),
+                                background.copy(alpha = 0.55f),
+                                background.copy(alpha = 0.94f)
+                            )
+                        )
+                    )
+            )
             LazyColumn(
                 state = listState,
                 modifier = Modifier

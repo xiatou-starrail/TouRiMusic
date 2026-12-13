@@ -146,24 +146,55 @@ object QqQrLogin {
         }
     }
 
-    /** 扫完之后把落地链接丢进 WebView，等 y.qq.com 自己种下 qm_keyst */
-    fun cookieFromWebView(context: android.content.Context, url: String, onCookie: (String) -> Unit) {
-        @SuppressLint("SetJavaScriptEnabled")
-        val wv = WebView(context)
-        CookieManager.getInstance().setAcceptCookie(true)
-        wv.settings.javaScriptEnabled = true
-        wv.settings.domStorageEnabled = true
-        wv.settings.userAgentString = UA
-        wv.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(view: WebView?, u: String?) {
-                val cookie = CookieManager.getInstance()
-                    .getCookie("https://y.qq.com/") ?: ""
-                if (cookie.contains("qm_keyst") || cookie.contains("qqmusic_key")) {
-                    onCookie(cookie)
+    /**
+     * 扫完之后走纯 HTTP 把 Cookie 收下来：
+     * check_sig 的落地链接 → y.qq.com 首页 → 个人页，
+     * 每跳一次都把 Set-Cookie 收进 CookieJar，最后拼成一条 y.qq.com 的 Cookie。
+     */
+    suspend fun harvest(landedUrl: String): Pair<String, String> = withContext(Dispatchers.IO) {
+        val jar = LinkedHashMap<String, String>()
+        val ua = UA + ""
+        fun run(url: String): String {
+            return runCatching {
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 12000
+                    readTimeout = 15000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", ua)
+                    setRequestProperty("Referer", "https://y.qq.com/")
+                    if (jar.isNotEmpty()) {
+                        setRequestProperty(
+                            "Cookie",
+                            jar.entries.joinToString("; ") { it.key + "=" + it.value }
+                        )
+                    }
                 }
-            }
+                // 收 Set-Cookie
+                conn.headerFields.entries
+                    .firstOrNull { it.key.equals("Set-Cookie", true) }
+                    ?.value?.forEach { line ->
+                        val kv = line.substringBefore(';')
+                        val i = kv.indexOf('=')
+                        if (i > 0) {
+                            val k = kv.substring(0, i).trim()
+                            val v = kv.substring(i + 1).trim()
+                            if (k.isNotBlank() && v.isNotBlank()) jar[k] = v
+                        }
+                    }
+                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                conn.disconnect()
+                body
+            }.getOrDefault("")
         }
-        runCatching { wv.loadUrl(url) }
+
+        run(landedUrl)
+        run("https://y.qq.com/")
+        if (!jar.containsKey("qm_keyst") && !jar.containsKey("qqmusic_key")) {
+            run("https://y.qq.com/portal/profile.html")
+        }
+        val cookie = jar.entries.joinToString("; ") { it.key + "=" + it.value }
+        val names = jar.keys.joinToString(",")
+        Pair(cookie, names)
     }
 }
 
@@ -230,31 +261,25 @@ fun QqScanLoginDialog(
     // 扫完之后拿 Cookie
     LaunchedEffect(landedUrl) {
         val url = landedUrl ?: return@LaunchedEffect
-        var saved = false
-        repeat(26) {
-            if (saved) return@repeat
-            val cookie = CookieManager.getInstance().getCookie("https://y.qq.com/") ?: ""
-            if (cookie != baseline &&
-                (cookie.contains("qm_keyst") || cookie.contains("qqmusic_key"))
-            ) {
-                val uinMatch = Regex("(?:^|;\\s*)(?:qqmusic_uin|uin|p_uin)=([^;]+)").find(cookie)
-                val uinStr: String = uinMatch?.groupValues?.getOrNull(1) ?: ""
-                val label: String = if (uinStr.isNotBlank()) {
-                    "QQ " + uinStr.removePrefix("o").trimStart('0')
-                } else ""
-                val full = if (label.isBlank()) cookie else cookie + "; nickname=" +
-                    runCatching { java.net.URLEncoder.encode(label, "UTF-8") }.getOrDefault("")
-                WebAccountStore.save(context, WebAccount.QQ, full)
-                saved = true
-                finished = true
-                status = "登录成功"
-                onSaved()
-                onDismiss()
-            } else {
-                delay(500)
-            }
+        val (cookie, names) = QqQrLogin.harvest(url)
+        val ok = cookie.contains("qm_keyst") || cookie.contains("qqmusic_key")
+        if (ok) {
+            val uinMatch = Regex("(?:^|;\\s*)(?:qqmusic_uin|uin|p_uin)=([^;]+)").find(cookie)
+            val uinStr: String = uinMatch?.groupValues?.getOrNull(1) ?: ""
+            val label: String = if (uinStr.isNotBlank()) {
+                "QQ " + uinStr.removePrefix("o").trimStart('0')
+            } else ""
+            val full = if (label.isBlank()) cookie else cookie + "; nickname=" +
+                runCatching { java.net.URLEncoder.encode(label, "UTF-8") }.getOrDefault("")
+            WebAccountStore.save(context, WebAccount.QQ, full)
+            finished = true
+            status = "登录成功"
+            onSaved()
+            onDismiss()
+        } else {
+            status = "扫码成功，但落地页没给登录票据（收到：" +
+                names.ifBlank { "无 Cookie" } + "），再试一次或改用 Cookie 登录"
         }
-        if (!saved) status = "扫码成功但没拿到登录票据，再试一次或改用 Cookie 登录"
     }
 
     Dialog(onDismissRequest = onDismiss) {
@@ -338,26 +363,6 @@ fun QqScanLoginDialog(
                 )
             }
         }
-    }
-
-    // 后台收 Cookie 用的隐形 WebView
-    landedUrl?.let { u ->
-        AndroidView(
-            factory = { ctx ->
-                WebView(ctx).apply {
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = true
-                    settings.userAgentString =
-                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-                    alpha = 0.01f
-                    CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                    layoutParams = android.view.ViewGroup.LayoutParams(1, 1)
-                    webViewClient = WebViewClient()
-                    loadUrl(u)
-                }
-            },
-            modifier = Modifier.size(1.dp)
-        )
     }
 }
 

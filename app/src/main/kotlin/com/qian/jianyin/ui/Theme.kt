@@ -7,6 +7,10 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.ui.platform.LocalContext
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -16,52 +20,55 @@ import com.qian.jianyin.DownloadSettingsStore
 
 // ── 默认内置配色 ──
 
+// 蔚蓝档案 · 砂狼白子：天蓝光环 + 银灰长发 + 深蓝灰制服
 private val BuiltInDark = darkColorScheme(
-    primary = Color(0xFFA7C2F7),
-    onPrimary = Color(0xFF002F5C),
-    primaryContainer = Color(0xFF004187),
-    onPrimaryContainer = Color(0xFFD6E3FF),
-    secondary = Color(0xFFBAC4D8),
-    onSecondary = Color(0xFF252F3E),
-    secondaryContainer = Color(0xFF3B4758),
-    onSecondaryContainer = Color(0xFFD6E0F0),
-    tertiary = Color(0xFFFFA726),
-    onTertiary = Color(0xFF3D2E00),
-    tertiaryContainer = Color(0xFF553800),
-    error = Color(0xFFFF4444),
-    onError = Color(0xFF690005),
-    background = Color(0xFF121212),
-    onBackground = Color(0xFFE1E1E1),
-    surface = Color(0xFF1E1E1E),
-    onSurface = Color(0xFFE1E1E1),
-    surfaceVariant = Color(0xFF2D3748),
-    onSurfaceVariant = Color(0xFFC4C6D0),
-    outline = Color(0xFF8E9099),
-    outlineVariant = Color(0xFF44474E)
+    primary = Color(0xFF8FCDEF),
+    onPrimary = Color(0xFF04263A),
+    primaryContainer = Color(0xFF12496B),
+    onPrimaryContainer = Color(0xFFCDE9FB),
+    secondary = Color(0xFFA9BCCD),
+    onSecondary = Color(0xFF152430),
+    secondaryContainer = Color(0xFF263644),
+    onSecondaryContainer = Color(0xFFD3E3F0),
+    tertiary = Color(0xFF6FE3EF),
+    onTertiary = Color(0xFF00363B),
+    tertiaryContainer = Color(0xFF0E4C52),
+    onTertiaryContainer = Color(0xFFCFF7FA),
+    error = Color(0xFFFF6B6B),
+    onError = Color(0xFF3B0000),
+    background = Color(0xFF0C141C),
+    onBackground = Color(0xFFE2EDF5),
+    surface = Color(0xFF121D27),
+    onSurface = Color(0xFFE2EDF5),
+    surfaceVariant = Color(0xFF1D2B38),
+    onSurfaceVariant = Color(0xFFB9C9D7),
+    outline = Color(0xFF7E92A3),
+    outlineVariant = Color(0xFF2F3F4E)
 )
 
 private val BuiltInLight = lightColorScheme(
-    primary = Color(0xFF0B57D0),
+    primary = Color(0xFF1477C6),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFD3E3FD),
-    onPrimaryContainer = Color(0xFF001C3A),
-    secondary = Color(0xFF535F73),
+    primaryContainer = Color(0xFFCDE7FA),
+    onPrimaryContainer = Color(0xFF00243D),
+    secondary = Color(0xFF4C6579),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFD6E0F0),
-    onSecondaryContainer = Color(0xFF101C2B),
-    tertiary = Color(0xFFFFA726),
+    secondaryContainer = Color(0xFFDCE8F2),
+    onSecondaryContainer = Color(0xFF0A1E2B),
+    tertiary = Color(0xFF12A9BC),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFE0B2),
-    error = Color(0xFFFF4444),
+    tertiaryContainer = Color(0xFFCBF3F8),
+    onTertiaryContainer = Color(0xFF00343A),
+    error = Color(0xFFE5484D),
     onError = Color(0xFFFFFFFF),
-    background = Color(0xFFF0F4F9),
-    onBackground = Color(0xFF1A1C1E),
-    surface = Color(0xFFF0F4F9),
-    onSurface = Color(0xFF1A1C1E),
-    surfaceVariant = Color(0xFFE3EAF6),
-    onSurfaceVariant = Color(0xFF43474E),
-    outline = Color(0xFF73777F),
-    outlineVariant = Color(0xFFC3C6CF)
+    background = Color(0xFFF2F9FE),
+    onBackground = Color(0xFF0F1B26),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF0F1B26),
+    surfaceVariant = Color(0xFFE1EEF8),
+    onSurfaceVariant = Color(0xFF41525F),
+    outline = Color(0xFF7A8D9C),
+    outlineVariant = Color(0xFFC6D8E6)
 )
 
 // ── 主题入口 ──
@@ -79,6 +86,9 @@ fun JianYinTheme(content: @Composable () -> Unit) {
         2 -> true
         else -> isSystemInDarkTheme()
     }
+
+    val context = LocalContext.current
+    val monet = themeSource == 4 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     // 计算目标种子色
     val targetSeed = when {
@@ -98,7 +108,10 @@ fun JianYinTheme(content: @Composable () -> Unit) {
     )
 
     // materialkolor 生成标准 Material You 配色方案
-    val colorScheme = if (targetSeed != null) {
+    val colorScheme = if (monet) {
+        // 系统取色（Monet）：直接读系统壁纸生成的动态配色，Android 12 起支持
+        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else if (targetSeed != null) {
         rememberDynamicColorScheme(seedColor = animatedSeed, isDark = darkTheme)
     } else {
         if (darkTheme) BuiltInDark else BuiltInLight

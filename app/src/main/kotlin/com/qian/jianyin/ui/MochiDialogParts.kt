@@ -208,6 +208,16 @@ internal fun MochiThemeDialog(
                             subtitle = "跟随当前播放歌曲的封面变色",
                             selected = themeSource == 2
                         ) { onSourceChange(2) }
+                        ThemeSourceRow(
+                            title = "系统取色（Monet）",
+                            subtitle = if (android.os.Build.VERSION.SDK_INT >= 31) {
+                                "直接取手机壁纸的颜色，跟系统一致"
+                            } else {
+                                "需要 Android 12 及以上"
+                            },
+                            selected = themeSource == 4,
+                            enabled = android.os.Build.VERSION.SDK_INT >= 31
+                        ) { onSourceChange(4) }
                     }
 
                     // 只有「内置配色」选中时才展开颜色：没选中还摊着一排色块，等于让人先选颜色再选来源
